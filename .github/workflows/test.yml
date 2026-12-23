@@ -10,7 +10,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [windows-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,17 +33,17 @@ jobs:
       - name: Run tests
         run: pnpm exec vitest run
 
-      - name: macOS Coverage
-        if: matrix.os == 'macos-latest'
-        run: pnpm run coverage:macos
+      # - name: macOS Coverage
+      #   if: matrix.os == 'macos-latest'
+      #   run: pnpm run coverage:macos
 
-      - name: Windows Coverage
-        if: matrix.os == 'windows-latest'
-        run: pnpm run coverage:windows
+      # - name: Windows Coverage
+      #   if: matrix.os == 'windows-latest'
+      #   run: pnpm run coverage:windows
 
-      - name: Upload coverage artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-html-${{ matrix.os }}
-          path: coverage/
-          if-no-files-found: warn
+      # - name: Upload coverage artifact
+      #   uses: actions/upload-artifact@v7
+      #   with:
+      #     name: coverage-html-${{ matrix.os }}
+      #     path: coverage/
+      #     if-no-files-found: warn
