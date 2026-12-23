@@ -425,6 +425,16 @@ describe('AbletonPrefs', () => {
 			expect(result).toBe('/tmp/custom-vst')
 		})
 
+		it('should handle long slash-heavy content without a terminator', () => {
+			const pathStr = '/'.repeat(100_000)
+			const bytes = new Uint8Array(20 + pathStr.length)
+			bytes[14] = 28
+			bytes.set(new TextEncoder().encode(pathStr), 20)
+
+			const result = prefs.extractVst2CustomPath(bytes)
+			expect(result).toBeUndefined()
+		})
+
 		it('should extract Windows custom path when bytes[14] is 41', () => {
 			const bytes = new Uint8Array(50)
 			bytes[14] = 41
