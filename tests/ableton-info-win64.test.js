@@ -1,13 +1,13 @@
 import { expect, test, vi, describe, beforeEach, afterEach } from 'vitest'
-import { execSync } from 'child_process'
+import { execFileSync } from 'node:child_process'
 import os, { platform } from 'os'
 import fs from 'node:fs/promises'
 
-vi.mock('child_process', async () => {
-	const actual = await vi.importActual('child_process')
+vi.mock('node:child_process', async () => {
+	const actual = await vi.importActual('node:child_process')
 	return {
 		...actual,
-		execSync: vi.fn(actual.execSync),
+		execFileSync: vi.fn(actual.execFileSync),
 	}
 })
 
@@ -566,7 +566,7 @@ describe('AbletonInfoWin64', () => {
 
 	test('getLiveVersionFromExe returns trimmed version string on success', async () => {
 		const instance = new AbletonInfoWin64()
-		vi.mocked(execSync).mockReturnValue(Buffer.from('12.1.0\r\n'))
+		vi.mocked(execFileSync).mockReturnValue(Buffer.from('12.1.0\r\n'))
 
 		const result = await instance.getLiveVersionFromExe(
 			'C:\\Program Files\\Ableton\\Live.exe',
@@ -579,7 +579,7 @@ describe('AbletonInfoWin64', () => {
 
 	test('getLiveVersionFromExe returns null and logs error on failure', async () => {
 		const instance = new AbletonInfoWin64()
-		vi.mocked(execSync).mockImplementation(() => {
+		vi.mocked(execFileSync).mockImplementation(() => {
 			throw new Error('Command failed')
 		})
 
@@ -601,23 +601,30 @@ describe('AbletonInfoWin64', () => {
 
 describe('runPowerShellCommand', () => {
 	test('returns trimmed stdout on success', () => {
-		vi.mocked(execSync).mockReturnValue(Buffer.from('12.1.0\r\n'))
+		vi.mocked(execFileSync).mockReturnValue(Buffer.from('12.1.0\r\n'))
 
 		const result = runPowerShellCommand(
 			'"(Get-Item \'C:\\\\test.exe\').VersionInfo.ProductVersion"',
 		)
 
 		expect(result).toBe('12.1.0')
-		expect(vi.mocked(execSync)).toHaveBeenCalledWith(
+		expect(vi.mocked(execFileSync)).toHaveBeenCalledWith(
 			expect.stringContaining('powershell.exe'),
+			expect.arrayContaining([
+				'-NoProfile',
+				'-NonInteractive',
+				'-ExecutionPolicy',
+				'Bypass',
+				'-Command',
+			]),
 			expect.objectContaining({ windowsHide: true }),
 		)
 
 		vi.clearAllMocks()
 	})
 
-	test('throws when execSync throws', () => {
-		vi.mocked(execSync).mockImplementation(() => {
+	test('throws when execFileSync throws', () => {
+		vi.mocked(execFileSync).mockImplementation(() => {
 			throw new Error('powershell not found')
 		})
 
