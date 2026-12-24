@@ -1,5 +1,5 @@
 import { expect, test, vi, describe } from 'vitest'
-import { execSync } from 'child_process'
+import { execSync, execFileSync } from 'child_process'
 import os, { platform } from 'os'
 import fs from 'node:fs'
 
@@ -8,6 +8,7 @@ vi.mock('child_process', async () => {
 	return {
 		...actual,
 		execSync: vi.fn(actual.execSync),
+		execFileSync: vi.fn(actual.execFileSync),
 	}
 })
 
@@ -276,8 +277,9 @@ describe.skipIf(platform() !== 'darwin')('AbletonInfoMacOS', () => {
 			`${rootDirectory}Ableton Live 11 Standard.app`,
 		])
 
-		vi.mocked(execSync).mockImplementation((command) => {
-			const appPath = command.match(/test -d "(.*)"/)?.[1]
+		vi.mocked(execFileSync).mockReset()
+		vi.mocked(execFileSync).mockImplementation((command, args) => {
+			const appPath = command === 'test' && args?.[0] === '-d' ? args[1] : null
 			if (appPath && existingBundles.has(appPath)) {
 				return ''
 			}
@@ -307,7 +309,7 @@ describe.skipIf(platform() !== 'darwin')('AbletonInfoMacOS', () => {
 			'/Applications/Ableton Live 11 Standard.app',
 		)
 
-		vi.clearAllMocks()
+		vi.mocked(execFileSync).mockReset()
 	})
 
 	test('getInstalledLiveVersions uses defaultInstallRoot when rootDirectory is not provided', () => {
@@ -319,8 +321,9 @@ describe.skipIf(platform() !== 'darwin')('AbletonInfoMacOS', () => {
 			.spyOn(instance, 'defaultInstallRoot', 'get')
 			.mockReturnValue(defaultRoot)
 
-		vi.mocked(execSync).mockImplementation((command) => {
-			const appPath = command.match(/test -d "(.*)"/)?.[1]
+		vi.mocked(execFileSync).mockReset()
+		vi.mocked(execFileSync).mockImplementation((command, args) => {
+			const appPath = command === 'test' && args?.[0] === '-d' ? args[1] : null
 			if (appPath === existingBundlePath) {
 				return ''
 			}
@@ -340,33 +343,39 @@ describe.skipIf(platform() !== 'darwin')('AbletonInfoMacOS', () => {
 			'/CustomApplications/Ableton Live 12 Suite.app',
 		)
 
-		vi.clearAllMocks()
+		vi.mocked(execFileSync).mockReset()
 	})
 
 	test('getExactVersionFromAppBundle returns version from Info.plist', async () => {
 		const instance = new AbletonInfoMacOS()
 
-		vi.mocked(execSync).mockReturnValueOnce(
-			{ version: '12.1.5', build: '2025-12-15_bba1e05a87' }.version,
-		)
+		vi.mocked(execFileSync).mockReset()
+		vi.mocked(execFileSync).mockReturnValueOnce('12.1.5')
 
 		const result = instance.getLiveVersionFromAppBundle(
 			'/Applications/Ableton Live 12 Suite.app',
 		)
 
-		expect(execSync).toHaveBeenCalledWith(
-			'plutil -extract CFBundleShortVersionString raw "/Applications/Ableton Live 12 Suite.app/Contents/Info.plist"',
+		expect(execFileSync).toHaveBeenCalledWith(
+			'plutil',
+			[
+				'-extract',
+				'CFBundleShortVersionString',
+				'raw',
+				'/Applications/Ableton Live 12 Suite.app/Contents/Info.plist',
+			],
 			{ encoding: 'utf8' },
 		)
 		expect(result.version).toBe('12.1.5')
 
-		vi.clearAllMocks()
+		vi.mocked(execFileSync).mockReset()
 	})
 
 	test('getExactVersionFromAppBundle throws error on failure', async () => {
 		const instance = new AbletonInfoMacOS()
 
-		vi.mocked(execSync).mockImplementationOnce(() => {
+		vi.mocked(execFileSync).mockReset()
+		vi.mocked(execFileSync).mockImplementationOnce(() => {
 			throw new Error('Command failed')
 		})
 
@@ -374,6 +383,6 @@ describe.skipIf(platform() !== 'darwin')('AbletonInfoMacOS', () => {
 			instance.getLiveVersionFromAppBundle('/Applications/NonExistent.app')
 		}).toThrow('Failed to get version from app bundle')
 
-		vi.clearAllMocks()
+		vi.mocked(execFileSync).mockReset()
 	})
 })
